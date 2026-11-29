@@ -7,7 +7,7 @@ from PySide6.QtCore import QObject, QThread, QTimer, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QApplication, QDoubleSpinBox, QFormLayout, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QSpinBox,
-    QSystemTrayIcon, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QSystemTrayIcon, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QStyle,
     QListWidget, QAbstractItemView, QMenu)
 
 APP_NAME="ADS-B Monitor"
@@ -70,11 +70,11 @@ class PollWorker(QObject):
             group_for={c:g.get("name","Group") for g in active for c in g.get("icao_prefixes",[])}
             found=[]
             for s in states:
-                if len(s)<10 or s[5] is None or s[4] is None: continue
+                if len(s)<14 or s[5] is None or s[6] is None: continue
                 callsign=(s[1] or "").strip().upper()
                 prefix=callsign[:3]
                 if prefix not in prefixes: continue
-                alat,alon=float(s[5]),float(s[4])
+                alon,alat=float(s[5]),float(s[6])
                 dist=distance_km(lat,lon,alat,alon)
                 if dist>rad: continue
                 found.append({"callsign":callsign or "Unknown","group":group_for.get(prefix,"Group"),
@@ -122,7 +122,7 @@ class MainWindow(QMainWindow):
         self.table=QTableWidget(0,7); self.table.setHorizontalHeaderLabels(["Callsign","Group","Country","Altitude (m)","Speed (m/s)","Distance (km)","Position"]); self.table.horizontalHeader().setStretchLastSection(True); layout.addWidget(self.table,1)
         self.setCentralWidget(root); self.statusBar().showMessage(f"Data: OpenSky Network · Version {APP_VERSION}")
     def _setup_tray(self):
-        self.tray=QSystemTrayIcon(self); self.tray.setIcon(self.style().standardIcon(self.style().StandardPixmap.SP_ComputerIcon))
+        self.tray=QSystemTrayIcon(self); self.tray.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon))
         menu=QMenu(); a=QAction("Open ADS-B Monitor",self); a.triggered.connect(self.showNormal); menu.addAction(a)
         a=QAction("Exit",self); a.triggered.connect(QApplication.quit); menu.addAction(a)
         self.tray.setContextMenu(menu); self.tray.setToolTip(APP_NAME); self.tray.show()
