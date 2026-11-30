@@ -4,7 +4,7 @@ A Windows 11 graphical air-traffic monitor. The map is the main workspace: live 
 
 ## Features
 - Online OpenStreetMap map with pan and zoom.
-- Live aircraft positions from the OpenSky Network REST API.
+- Live aircraft positions from the currently configured aircraft data provider.
 - Map displays civil airline flights matching enabled groups and located inside the monitoring circle.
 - Click the map to move the zone centre; drag the zone marker to reposition it.
 - Set zone radius and coordinates in the sidebar.
@@ -16,10 +16,10 @@ A Windows 11 graphical air-traffic monitor. The map is the main workspace: live 
 This application is designed for civil airline traffic. It does not provide military-aircraft watchlists, military platform classification, or targeted tracking of military aircraft. A callsign prefix is a heuristic airline match and is not authoritative aircraft identification.
 
 ## Data providers and limitations
-- Aircraft state vectors: OpenSky Network API. This is not a Flightradar24 integration. Access, rate limits, update cadence and coverage depend on OpenSky and may require an account or credentials as its policies evolve.
+- Aircraft state vectors: currently OpenSky Network API. This is not yet a Flightradar24 integration. FR24 provides a separate paid API with bearer-token authentication and credit-based billing; access requires a separate API subscription, not a standard Flightradar24 website plan. Check its current API terms and permitted use before connecting it.
 - Map tiles: OpenStreetMap standard tile service. Online connectivity is required. Follow the tile usage policy; do not bulk-download or prefetch tiles.
 - ADS-B coverage is incomplete. Some flights may have no position, callsign or airline prefix and will not be matched.
-- Polling defaults to 60 seconds; the app enforces a 30-second minimum to avoid excessive API requests.
+- Polling interval is configurable from 5 to 300 seconds. A shorter interval increases requests and may hit provider rate limits or incur additional API charges.
 - This is an initial graphical release, not a feature-complete replacement for commercial flight-tracking services.
 
 ## Run from source
