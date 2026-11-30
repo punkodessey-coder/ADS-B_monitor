@@ -24,7 +24,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineSettings
 
 APP_NAME = "ADS-B Monitor"
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 DEFAULT_POLL_SECONDS = 60
 OPENSKY_URL = "https://opensky-network.org/api/states/all"
 
