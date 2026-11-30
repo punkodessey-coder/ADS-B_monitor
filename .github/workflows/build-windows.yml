@@ -41,15 +41,11 @@ jobs:
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Create portable archive
-        shell: pwsh
-        run: Compress-Archive -Path dist\ADS-B-Monitor -DestinationPath dist\ADS-B-Monitor-Portable.zip -Force
       - name: Upload installer and portable build
         uses: actions/upload-artifact@v4
         with:
-          name: ADS-B-Monitor-Windows
+          name: ADS-B-Monitor-Installer
           path: |
             dist/ADS-B-Monitor-Setup.exe
-            dist/ADS-B-Monitor-Portable.zip
           if-no-files-found: error
           retention-days: 30
