@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from PySide6.QtCore import QObject, QThread, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QThread, QTimer, QUrl, Qt, Signal, Slot
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QApplication, QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
@@ -266,7 +266,7 @@ class MainWindow(QMainWindow):
         map_layout = QVBoxLayout(map_panel)
         map_layout.setContentsMargins(0, 0, 0, 0)
         self.map_view = QWebEngineView()
-        self.map_view.setContextMenuPolicy(self.map_view.ContextMenuPolicy.NoContextMenu)
+        self.map_view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         self.bridge = MapBridge(self)
         self.channel = QWebChannel(self.map_view.page())
         self.channel.registerObject("bridge", self.bridge)
