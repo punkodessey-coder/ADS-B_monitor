@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import sqlite3
@@ -37,6 +38,17 @@ def app_dir() -> Path:
 DATA_DIR = app_dir()
 CONFIG_PATH = DATA_DIR / "settings.json"
 DB_PATH = DATA_DIR / "events.sqlite3"
+LOG_PATH = DATA_DIR / "app.log"
+logging.basicConfig(filename=LOG_PATH, level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", encoding="utf-8")
+
+
+def resource_path(name: str) -> Path:
+    """Resolve files both in a normal checkout and in a PyInstaller bundle."""
+    bundle_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    candidate = bundle_root / name
+    if candidate.exists():
+        return candidate
+    return Path(__file__).resolve().parent / name
 
 
 def default_config() -> dict[str, Any]:
@@ -183,7 +195,7 @@ class MainWindow(QMainWindow):
         self._setup_tray()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
-        self.timer.start(max(30, int(self.config.get("poll_seconds", DEFAULT_POLL_SECONDS))) * 1000)
+        self.timer.start(max(5, min(300, int(self.config.get("poll_seconds", DEFAULT_POLL_SECONDS)))) * 1000)
         QTimer.singleShot(1800, self.poll)
 
     def _init_db(self) -> None:
@@ -260,7 +272,7 @@ class MainWindow(QMainWindow):
 
         options = QGroupBox("ОБНОВЛЕНИЕ")
         options_form = QFormLayout(options)
-        self.interval = QSpinBox(); self.interval.setRange(30, 3600); self.interval.setSuffix(" сек")
+        self.interval = QSpinBox(); self.interval.setRange(5, 300); self.interval.setSuffix(" сек")
         options_form.addRow("Интервал", self.interval)
         side_layout.addWidget(options)
         self.save_button = QPushButton("Сохранить настройки")
@@ -284,7 +296,7 @@ class MainWindow(QMainWindow):
         self.bridge.mapReady.connect(self._map_ready)
         self.bridge.mapError.connect(self._map_error)
         self.bridge.flightSelected.connect(self._flight_selected)
-        map_file = Path(__file__).resolve().with_name("map.html")
+        map_file = resource_path("map.html")
         self.map_view.setUrl(QUrl.fromLocalFile(str(map_file)))
         map_layout.addWidget(self.map_view, 1)
         self.map_status = QLabel("Карта загружается…")
@@ -429,7 +441,7 @@ class MainWindow(QMainWindow):
             "name": self.zone_name.text().strip() or "Monitoring zone",
             "lat": self.lat.value(), "lon": self.lon.value(), "radius_km": self.radius.value()
         }
-        self.config["poll_seconds"] = self.interval.value()
+        self.config["poll_seconds"] = max(5, min(300, self.interval.value()))
         save_config(self.config)
         self.timer.setInterval(self.interval.value() * 1000)
         self.statusBar().showMessage(f"Настройки сохранены · {CONFIG_PATH}", 5000)
@@ -448,9 +460,15 @@ class MainWindow(QMainWindow):
         self.worker.finished.connect(self._on_results)
         self.worker.finished.connect(self.worker_thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
+        self.worker_thread.finished.connect(self._poll_thread_finished)
         self.worker_thread.finished.connect(self.worker_thread.deleteLater)
-        self.worker_thread.finished.connect(lambda: self.refresh_button.setEnabled(True))
         self.worker_thread.start()
+
+    def _poll_thread_finished(self) -> None:
+        # Do not keep a Python reference to a QThread already scheduled for deletion.
+        self.worker_thread = None
+        self.worker = None
+        self.refresh_button.setEnabled(True)
 
     def _push_flights(self, flights: list[dict[str, Any]]) -> None:
         self.pending_flights = flights
@@ -460,6 +478,7 @@ class MainWindow(QMainWindow):
 
     def _on_results(self, flights: list[dict[str, Any]], error: str) -> None:
         if error:
+            logging.error("Aircraft data request failed: %s", error)
             self.connection.setText("● Ошибка источника данных")
             self.connection.setStyleSheet("color:#e06b6b;font-weight:600")
             self.map_status.setText(f"Ошибка OpenSky: {error}")
@@ -507,6 +526,10 @@ class MainWindow(QMainWindow):
 def main() -> None:
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
+    def report_unhandled_exception(exc_type, exc_value, exc_traceback):
+        logging.critical("Unhandled application exception", exc_info=(exc_type, exc_value, exc_traceback))
+        QMessageBox.critical(None, APP_NAME, f"Программа столкнулась с ошибкой.\n\n{exc_value}\n\nЖурнал: {LOG_PATH}")
+    sys.excepthook = report_unhandled_exception
     app.setQuitOnLastWindowClosed(False)
     window = MainWindow()
     window.show()
