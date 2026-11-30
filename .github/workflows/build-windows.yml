@@ -28,7 +28,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
       - name: Build application
-        run: pyinstaller --noconfirm --clean --windowed --name ADS-B-Monitor --collect-all PySide6 main.py
+        run: >-
+          pyinstaller --noconfirm --clean --windowed --name ADS-B-Monitor
+          --collect-all PySide6 --collect-all PySide6.QtWebEngineCore
+          --add-data "map.html;." main.py
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build installer

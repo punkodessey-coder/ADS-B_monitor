@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADS-B Monitor Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html,body,#map{height:100%;width:100%;margin:0;background:#101927}
+.leaflet-container{font-family:Segoe UI,Arial,sans-serif;background:#101927}
+.leaflet-control-attribution{font-size:10px}
+.plane{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:#eaf4ff;
+ filter:drop-shadow(0 1px 3px #07111f);font-size:25px;line-height:30px;transform-origin:50% 50%}
+.plane.target{color:#ffcb66}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#172437;color:#e7edf5}
+.leaflet-popup-content{margin:10px 13px;line-height:1.55}
+.leaflet-popup-content b{color:#ffcb66}
+.leaflet-bar a{background:#172437;color:#e7edf5;border-color:#30445e}
+.leaflet-control-zoom a:hover{background:#263c56;color:white}
+.zone-label{background:#182a40;color:#e9f2fb;border:1px solid #4d86c6;border-radius:4px;padding:3px 7px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script>
+let map, zoneCircle, zoneMarker, aircraftLayer, bridge, zone={lat:52,lon:5,radius_km:150};
+let flightIndex={};
+function init(){
+ map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([52,5],6);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19,attribution:'&copy; OpenStreetMap contributors'
+ }).addTo(map);
+ aircraftLayer=L.layerGroup().addTo(map);
+ if(window.qt && qt.webChannelTransport){
+  new QWebChannel(qt.webChannelTransport,function(channel){
+   bridge=channel.objects.bridge;
+   bridge.ready();
+  });
+ }
+ map.on('click',function(e){ if(bridge) bridge.setZoneCenter(e.latlng.lat,e.latlng.lng); });
+}
+window.initializeMapView=function(lat,lon,zoom){ if(map) map.setView([lat,lon],zoom); };
+window.setZone=function(z){
+ zone=z;
+ if(!map)return;
+ const center=[Number(z.lat),Number(z.lon)],radius=Number(z.radius_km)*1000;
+ if(zoneCircle)map.removeLayer(zoneCircle);
+ if(zoneMarker)map.removeLayer(zoneMarker);
+ zoneCircle=L.circle(center,{radius:radius,color:'#3b9cff',weight:2,opacity:.9,fillColor:'#2388e8',fillOpacity:.09,dashArray:'7 6'}).addTo(map);
+ zoneMarker=L.marker(center,{draggable:true,title:'Drag to move monitoring zone'}).addTo(map);
+ zoneMarker.bindTooltip((z.name||'Monitoring zone')+' · '+z.radius_km+' km',{permanent:false,className:'zone-label'});
+ zoneMarker.on('dragend',function(e){const p=e.target.getLatLng();if(bridge)bridge.setZoneCenter(p.lat,p.lng);});
+};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+window.setFlights=function(flights){
+ if(!map||!aircraftLayer)return;
+ aircraftLayer.clearLayers();flightIndex={};
+ flights.forEach(f=>{
+  flightIndex[f.icao24]=f;
+  const heading=Number(f.heading||0);
+  const icon=L.divIcon({className:'',html:'<div class="plane" style="transform:rotate('+heading+'deg)">✈</div>',iconSize:[30,30],iconAnchor:[15,15]});
+  const marker=L.marker([f.lat,f.lon],{icon:icon,title:f.callsign}).addTo(aircraftLayer);
+  const altitude=f.altitude_m==null?'—':Math.round(f.altitude_m)+' m';
+  const speed=f.speed_ms==null?'—':Math.round(f.speed_ms*3.6)+' km/h';
+  marker.bindPopup('<b>'+esc(f.callsign)+'</b><br>Group: '+esc(f.group)+'<br>Country: '+esc(f.country)+
+   '<br>Altitude: '+altitude+'<br>Speed: '+speed+'<br>Heading: '+Math.round(heading)+'°'+
+   '<br>Distance to zone centre: '+Number(f.distance_km).toFixed(1)+' km');
+  marker.on('click',function(){if(bridge)bridge.selectFlight(f.icao24);});
+ });
+};
+init();
+</script>
+</body>
+</html>
