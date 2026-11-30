@@ -41,7 +41,7 @@ jobs:
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Upload installer and portable build
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: ADS-B-Monitor-Installer
