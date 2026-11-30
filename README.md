@@ -17,7 +17,7 @@ This application is designed for civil airline traffic. It does not provide mili
 
 ## Data providers and limitations
 - Aircraft state vectors: currently OpenSky Network API. This is not yet a Flightradar24 integration. FR24 provides a separate paid API with bearer-token authentication and credit-based billing; access requires a separate API subscription, not a standard Flightradar24 website plan. Check its current API terms and permitted use before connecting it.
-- Map tiles: OpenStreetMap standard tile service. Online connectivity is required. Follow the tile usage policy; do not bulk-download or prefetch tiles.
+- Map tiles: OpenStreetMap standard tile service. Online connectivity is required. Leaflet JavaScript/CSS are bundled into the installer, so map rendering does not depend on an external CDN. Follow the tile usage policy; do not bulk-download or prefetch tiles.
 - ADS-B coverage is incomplete. Some flights may have no position, callsign or airline prefix and will not be matched.
 - Polling interval is configurable from 5 to 300 seconds. A shorter interval increases requests and may hit provider rate limits or incur additional API charges.
 - This is an initial graphical release, not a feature-complete replacement for commercial flight-tracking services.
@@ -33,7 +33,6 @@ python main.py
 
 ## Build
 GitHub Actions is manual-only. Open **Actions → Build Windows installer → Run workflow**. Normal commits do not start a build. The artifact includes:
-- `ADS-B-Monitor-Setup.exe` — Windows installer.
-- `ADS-B-Monitor-Portable.zip` — portable application directory.
+- `ADS-B-Monitor-Setup.exe` — Windows installer only.
 
 The first launch needs an internet connection for map tiles and live aircraft data.
