@@ -27,11 +27,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
+      - name: Download bundled Leaflet assets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force assets | Out-Null
+          $base = "https://unpkg.com/leaflet@1.9.4/dist"
+          Invoke-WebRequest "$base/leaflet.js" -OutFile "assets/leaflet.js"
+          Invoke-WebRequest "$base/leaflet.css" -OutFile "assets/leaflet.css"
+          New-Item -ItemType Directory -Force assets/images | Out-Null
+          Invoke-WebRequest "$base/images/marker-icon.png" -OutFile "assets/images/marker-icon.png"
+          Invoke-WebRequest "$base/images/marker-icon-2x.png" -OutFile "assets/images/marker-icon-2x.png"
+          Invoke-WebRequest "$base/images/marker-shadow.png" -OutFile "assets/images/marker-shadow.png"
+          if ((Get-Item "assets/leaflet.js").Length -lt 100000) { throw "Leaflet JavaScript download looks incomplete" }
       - name: Build application
         run: >-
           pyinstaller --noconfirm --clean --windowed --name ADS-B-Monitor
           --collect-all PySide6 --collect-all PySide6.QtWebEngineCore
-          --add-data "map.html;." main.py
+          --collect-all PySide6.QtWebEngineWidgets --collect-all PySide6.QtWebChannel
+          --add-data "map.html;." --add-data "assets;assets" main.py
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build installer
