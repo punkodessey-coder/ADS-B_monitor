@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ADS-B Monitor Map</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="assets/leaflet.css">
 <style>
 html,body,#map{height:100%;width:100%;margin:0;background:#101927}
 .leaflet-container{font-family:Segoe UI,Arial,sans-serif;background:#101927}
@@ -23,7 +23,7 @@ html,body,#map{height:100%;width:100%;margin:0;background:#101927}
 <body>
 <div id="map"></div>
 <div id="map-error" style="display:none;position:absolute;z-index:10000;top:12px;left:50%;transform:translateX(-50%);max-width:85%;padding:10px 14px;border:1px solid #b65b5b;border-radius:7px;background:#351f27;color:#ffe3e3;font:13px Segoe UI,Arial;box-shadow:0 3px 14px #0008"></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="assets/leaflet.js"></script>
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 <script>
 let map, zoneCircle, zoneMarker, aircraftLayer, bridge, zone={lat:52,lon:5,radius_km:150};
