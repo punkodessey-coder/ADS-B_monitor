@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWebEngineCore import QWebEngineSettings
 
 APP_NAME = "ADS-B Monitor"
 APP_VERSION = "0.2.0"
@@ -82,6 +83,7 @@ class MapBridge(QObject):
     zoneChanged = Signal(float, float)
     mapReady = Signal()
     flightSelected = Signal(str)
+    mapError = Signal(str)
 
     @Slot(float, float)
     def setZoneCenter(self, lat: float, lon: float) -> None:
@@ -94,6 +96,10 @@ class MapBridge(QObject):
     @Slot(str)
     def selectFlight(self, icao24: str) -> None:
         self.flightSelected.emit(icao24)
+
+    @Slot(str)
+    def reportMapError(self, message: str) -> None:
+        self.mapError.emit(message)
 
 
 class PollWorker(QObject):
@@ -267,12 +273,16 @@ class MainWindow(QMainWindow):
         map_layout.setContentsMargins(0, 0, 0, 0)
         self.map_view = QWebEngineView()
         self.map_view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        # Allow local map.html to load remote Leaflet assets and OSM tiles.
+        self.map_view.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
+        self.map_view.loadFinished.connect(self._map_document_loaded)
         self.bridge = MapBridge(self)
         self.channel = QWebChannel(self.map_view.page())
         self.channel.registerObject("bridge", self.bridge)
         self.map_view.page().setWebChannel(self.channel)
         self.bridge.zoneChanged.connect(self._map_zone_changed)
         self.bridge.mapReady.connect(self._map_ready)
+        self.bridge.mapError.connect(self._map_error)
         self.bridge.flightSelected.connect(self._flight_selected)
         map_file = Path(__file__).resolve().with_name("map.html")
         self.map_view.setUrl(QUrl.fromLocalFile(str(map_file)))
@@ -398,6 +408,13 @@ class MainWindow(QMainWindow):
         z = self.config["zone"]
         payload = json.dumps(z)
         self.map_view.page().runJavaScript(f"window.setZone({payload});")
+
+    def _map_document_loaded(self, ok: bool) -> None:
+        if not ok:
+            self.map_status.setText("Не удалось открыть map.html. Проверьте комплектность установки.")
+
+    def _map_error(self, message: str) -> None:
+        self.map_status.setText(f"Ошибка карты: {message}")
 
     def _map_ready(self) -> None:
         self.map_loaded = True
