@@ -22,17 +22,26 @@ html,body,#map{height:100%;width:100%;margin:0;background:#101927}
 </head>
 <body>
 <div id="map"></div>
+<div id="map-error" style="display:none;position:absolute;z-index:10000;top:12px;left:50%;transform:translateX(-50%);max-width:85%;padding:10px 14px;border:1px solid #b65b5b;border-radius:7px;background:#351f27;color:#ffe3e3;font:13px Segoe UI,Arial;box-shadow:0 3px 14px #0008"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 <script>
 let map, zoneCircle, zoneMarker, aircraftLayer, bridge, zone={lat:52,lon:5,radius_km:150};
 let flightIndex={};
+function showMapError(message){
+ const box=document.getElementById('map-error');box.style.display='block';box.textContent=message;
+ if(bridge)bridge.reportMapError(message);
+}
 function init(){
+ if(typeof L==='undefined'){showMapError('Не загрузилась библиотека Leaflet. Проверьте интернет, DNS или доступ к unpkg.com.');return;}
+ try {
  map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([52,5],6);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-  maxZoom:19,attribution:'&copy; OpenStreetMap contributors'
- }).addTo(map);
  aircraftLayer=L.layerGroup().addTo(map);
+ let tileLoaded=false;
+ const tileLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'});
+ tileLayer.on('tileload',function(){tileLoaded=true;document.getElementById('map-error').style.display='none';});
+ tileLayer.on('tileerror',function(){if(!tileLoaded)showMapError('Тайлы OpenStreetMap не загружаются. Проверьте интернет, DNS или firewall.');});
+ tileLayer.addTo(map);
  if(window.qt && qt.webChannelTransport){
   new QWebChannel(qt.webChannelTransport,function(channel){
    bridge=channel.objects.bridge;
@@ -40,6 +49,7 @@ function init(){
   });
  }
  map.on('click',function(e){ if(bridge) bridge.setZoneCenter(e.latlng.lat,e.latlng.lng); });
+ } catch(err){showMapError('Ошибка инициализации карты: '+String(err));}
 }
 window.initializeMapView=function(lat,lon,zoom){ if(map) map.setView([lat,lon],zoom); };
 window.setZone=function(z){
