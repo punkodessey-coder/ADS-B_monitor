@@ -24,9 +24,12 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineSettings
 
 APP_NAME = "ADS-B Monitor"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 DEFAULT_POLL_SECONDS = 60
-OPENSKY_URL = "https://opensky-network.org/api/states/all"
+ADSB_FI_URL = "https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{radius_nm}"
+ADSB_FI_MAX_RADIUS_NM = 250
+FEET_TO_METERS = 0.3048
+KNOTS_TO_METERS_PER_SECOND = 0.514444
 
 
 def app_dir() -> Path:
@@ -126,18 +129,21 @@ class PollWorker(QObject):
         try:
             lat, lon = float(self.zone["lat"]), float(self.zone["lon"])
             radius = float(self.zone["radius_km"])
-            dlat = radius / 111.0
-            dlon = radius / max(15.0, 111.0 * math.cos(math.radians(lat)))
-            params = {
-                "lamin": max(-90.0, lat - dlat), "lomin": max(-180.0, lon - dlon),
-                "lamax": min(90.0, lat + dlat), "lomax": min(180.0, lon + dlon),
-            }
+            # ADSB.fi public community API: ADS-B Exchange v2-compatible records.
+            # The public point endpoint is limited to 250 NM per request.
+            radius_nm = min(ADSB_FI_MAX_RADIUS_NM, max(1, math.ceil(radius / 1.852)))
+            url = ADSB_FI_URL.format(lat=f"{lat:.5f}", lon=f"{lon:.5f}", radius_nm=radius_nm)
             response = requests.get(
-                OPENSKY_URL, params=params, timeout=25,
-                headers={"User-Agent": "ADS-B-Monitor/0.2"}
+                url, timeout=20,
+                headers={
+                    "User-Agent": f"ADS-B-Monitor/{APP_VERSION} (Windows desktop client)",
+                    "Accept": "application/json",
+                    "Accept-Encoding": "gzip",
+                },
             )
             response.raise_for_status()
-            states = response.json().get("states") or []
+            payload = response.json()
+            states = payload.get("ac") or []
 
             active_groups = [g for g in self.groups if g.get("enabled", True)]
             prefix_to_group = {
@@ -147,31 +153,52 @@ class PollWorker(QObject):
             }
             flights = []
             for state in states:
-                # OpenSky state vector: longitude=5, latitude=6, baro altitude=7.
-                if len(state) < 14 or state[5] is None or state[6] is None:
+                # This release is intentionally limited to civilian airline groups.
+                # dbFlags bit 0 marks military aircraft in the ADS-B Exchange v2 schema.
+                db_flags = state.get("dbFlags", 0)
+                if isinstance(db_flags, int) and (db_flags & 1):
                     continue
-                callsign = (state[1] or "").strip().upper()
+                if state.get("mil") is True:
+                    continue
+                if state.get("lat") is None or state.get("lon") is None:
+                    continue
+                callsign = (state.get("flight") or "").strip().upper()
                 prefix = callsign[:3]
                 if prefix not in prefix_to_group:
                     continue
-                aircraft_lon, aircraft_lat = float(state[5]), float(state[6])
+                aircraft_lat, aircraft_lon = float(state["lat"]), float(state["lon"])
                 distance = distance_km(lat, lon, aircraft_lat, aircraft_lon)
                 if distance > radius:
                     continue
+
+                altitude_ft = state.get("alt_baro")
+                if not isinstance(altitude_ft, (int, float)):
+                    altitude_ft = state.get("alt_geom")
+                altitude_m = (
+                    float(altitude_ft) * FEET_TO_METERS
+                    if isinstance(altitude_ft, (int, float)) else None
+                )
+                speed_knots = state.get("gs")
+                speed_ms = (
+                    float(speed_knots) * KNOTS_TO_METERS_PER_SECOND
+                    if isinstance(speed_knots, (int, float)) else None
+                )
                 flights.append({
-                    "icao24": str(state[0]),
+                    "icao24": str(state.get("hex", "")).lower(),
                     "callsign": callsign or "Unknown",
                     "group": prefix_to_group[prefix],
-                    "country": state[2] or "Unknown",
+                    "country": state.get("ownop") or "—",
+                    "registration": state.get("r") or "—",
+                    "aircraft_type": state.get("t") or "—",
                     "lat": aircraft_lat,
                     "lon": aircraft_lon,
-                    "altitude_m": state[7] if state[7] is not None else state[13],
-                    "speed_ms": state[9],
-                    "heading": state[10] or 0,
-                    "vertical_rate": state[11],
-                    "on_ground": bool(state[8]),
+                    "altitude_m": altitude_m,
+                    "speed_ms": speed_ms,
+                    "heading": float(state.get("track") or 0),
+                    "vertical_rate": state.get("baro_rate"),
+                    "on_ground": altitude_ft == "ground",
                     "distance_km": distance,
-                    "last_contact": state[4],
+                    "last_contact": state.get("seen"),
                 })
             self.finished.emit(flights, "")
         except Exception as exc:
@@ -274,6 +301,10 @@ class MainWindow(QMainWindow):
         options_form = QFormLayout(options)
         self.interval = QSpinBox(); self.interval.setRange(5, 300); self.interval.setSuffix(" сек")
         options_form.addRow("Интервал", self.interval)
+        source_note = QLabel("Источник: ADSB.fi · до 250 NM (≈463 км) за запрос")
+        source_note.setWordWrap(True)
+        source_note.setStyleSheet("color:#8b9bb0;font-size:11px")
+        options_form.addRow(source_note)
         side_layout.addWidget(options)
         self.save_button = QPushButton("Сохранить настройки")
         self.save_button.clicked.connect(self.save_settings)
@@ -319,7 +350,7 @@ class MainWindow(QMainWindow):
             QCheckBox { spacing:7px; }
             QStatusBar { background:#101927; color:#8b9bb0; }
         """)
-        self.statusBar().showMessage("Картографические тайлы: OpenStreetMap · Данные: OpenSky Network")
+        self.statusBar().showMessage("Карта: OpenStreetMap · Данные рейсов: ADSB.fi (community ADS-B)")
 
     def _setup_tray(self) -> None:
         self.tray = QSystemTrayIcon(self)
@@ -481,11 +512,12 @@ class MainWindow(QMainWindow):
             logging.error("Aircraft data request failed: %s", error)
             self.connection.setText("● Ошибка источника данных")
             self.connection.setStyleSheet("color:#e06b6b;font-weight:600")
-            self.map_status.setText(f"Ошибка OpenSky: {error}")
+            self.map_status.setText(f"Ошибка ADSB.fi: {error}")
             return
-        self.connection.setText("● Онлайн · OpenSky")
+        self.connection.setText("● Онлайн · ADSB.fi")
         self.connection.setStyleSheet("color:#65c994;font-weight:600")
-        self.map_status.setText(f"Обновлено {time.strftime('%H:%M:%S')} · В зоне: {len(flights)} · Интервал: {self.interval.value()} сек")
+        range_note = " · источник ограничивает охват 250 NM (~463 км)" if self.config["zone"]["radius_km"] > ADSB_FI_MAX_RADIUS_NM * 1.852 else ""
+        self.map_status.setText(f"Обновлено {time.strftime('%H:%M:%S')} · В зоне: {len(flights)} · Интервал: {self.interval.value()} сек{range_note}")
         current = {flight["icao24"] for flight in flights}
         for flight in flights:
             if flight["icao24"] not in self.inside:
@@ -512,7 +544,8 @@ class MainWindow(QMainWindow):
         speed = "—" if flight["speed_ms"] is None else f"{flight['speed_ms'] * 3.6:.0f} км/ч"
         self.map_status.setText(
             f"{flight['callsign']} · {flight['group']} · {flight['country']} · "
-            f"{altitude} · {speed} · курс {flight['heading']:.0f}°"
+            f"{altitude} · {speed} · курс {flight['heading']:.0f}° · "
+            f"{flight.get('registration', '—')} · {flight.get('aircraft_type', '—')}"
         )
 
     def closeEvent(self, event) -> None:
