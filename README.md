@@ -9,7 +9,7 @@ A Windows 11 graphical air-traffic monitor. The map is the main workspace: live 
 - Click the map to move the zone centre; drag the zone marker to reposition it.
 - Set zone radius and coordinates in the sidebar.
 - Create, edit, enable/disable and delete aircraft groups using callsign prefixes 2–12 characters long (e.g. KLM, DLH, NATO, AWACS).
-- Click an aircraft for callsign, group, country, altitude, speed, heading and distance from the zone centre.
+- Click an aircraft for callsign, group, operator (when available), altitude, speed, heading and distance from the zone centre.
 - Windows tray notification on entry to the zone, with re-alert after the aircraft leaves and later re-enters.
 - SQLite event history and JSON settings stored in %APPDATA%\ADS-B Monitor.
 
