@@ -90,7 +90,7 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def normalize_prefixes(value: str) -> list[str]:
     codes = sorted({part.strip().upper() for part in value.replace(";", ",").split(",") if part.strip()})
     if any(len(code) != 3 or not code.isalnum() for code in codes):
-        raise ValueError("Указывай трёхсимвольные ICAO-коды гражданских авиакомпаний через запятую.")
+        raise ValueError("Указывай трёхсимвольные префиксы позывных через запятую.")
     return codes
 
 
@@ -153,13 +153,6 @@ class PollWorker(QObject):
             }
             flights = []
             for state in states:
-                # This release is intentionally limited to civilian airline groups.
-                # dbFlags bit 0 marks military aircraft in the ADS-B Exchange v2 schema.
-                db_flags = state.get("dbFlags", 0)
-                if isinstance(db_flags, int) and (db_flags & 1):
-                    continue
-                if state.get("mil") is True:
-                    continue
                 if state.get("lat") is None or state.get("lon") is None:
                     continue
                 callsign = (state.get("flight") or "").strip().upper()
@@ -284,7 +277,7 @@ class MainWindow(QMainWindow):
         self.groups.currentRowChanged.connect(self._select_group)
         group_layout.addWidget(self.groups)
         self.group_name = QLineEdit(); self.group_name.setPlaceholderText("Название группы")
-        self.prefixes = QLineEdit(); self.prefixes.setPlaceholderText("ICAO-коды: KLM, DLH, AFR")
+        self.prefixes = QLineEdit(); self.prefixes.setPlaceholderText("Префиксы позывных: KLM, DLH, NAT")
         group_layout.addWidget(self.group_name)
         group_layout.addWidget(self.prefixes)
         group_buttons = QHBoxLayout()
