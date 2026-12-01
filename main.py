@@ -129,7 +129,7 @@ class PollWorker(QObject):
         try:
             lat, lon = float(self.zone["lat"]), float(self.zone["lon"])
             radius = float(self.zone["radius_km"])
-            # ADSB.fi public community API: ADS-B Exchange v2-compatible records.
+            # ADSB.fi public community API: readsb-compatible aircraft records.
             # The public point endpoint is limited to 250 NM per request.
             radius_nm = min(ADSB_FI_MAX_RADIUS_NM, max(1, math.ceil(radius / 1.852)))
             url = ADSB_FI_URL.format(lat=f"{lat:.5f}", lon=f"{lon:.5f}", radius_nm=radius_nm)
