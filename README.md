@@ -8,12 +8,12 @@ A Windows 11 graphical air-traffic monitor. The map is the main workspace: live 
 - Map displays ADS-B aircraft matching enabled callsign-prefix groups and located inside the monitoring circle. Records are shown according to the provider's published feed; identification is not guaranteed.
 - Click the map to move the zone centre; drag the zone marker to reposition it.
 - Set zone radius and coordinates in the sidebar.
-- Create, edit, enable/disable and delete aircraft groups using three-character callsign prefixes (e.g. KLM, DLH, AFR, NAT).
+- Create, edit, enable/disable and delete aircraft groups using callsign prefixes 2–12 characters long (e.g. KLM, DLH, NATO, AWACS).
 - Click an aircraft for callsign, group, country, altitude, speed, heading and distance from the zone centre.
 - Windows tray notification on entry to the zone, with re-alert after the aircraft leaves and later re-enters.
 - SQLite event history and JSON settings stored in %APPDATA%\ADS-B Monitor.
 
-Groups match the first three characters of an ADS-B callsign. This can match airline or other known callsign prefixes, but it is only a heuristic: callsigns may be missing, changed, shared or withheld, and it does not identify aircraft type or operator authoritatively.
+Groups match the beginning of an ADS-B callsign using the configured prefix (2–12 characters). This can match airline or other known callsign prefixes, but it is only a heuristic: callsigns may be missing, changed, shared or withheld, and it does not identify aircraft type or operator authoritatively.
 
 ## Data providers and limitations
 - Aircraft state vectors: ADSB.fi public community API (`opendata.adsb.fi`), using its documented v3 geographic endpoint and readsb-compatible live position records. This is not Flightradar24 data and does not guarantee complete coverage.
