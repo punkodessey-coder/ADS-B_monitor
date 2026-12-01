@@ -8,12 +8,12 @@ A Windows 11 graphical air-traffic monitor. The map is the main workspace: live 
 - Map displays civil airline flights matching enabled groups and located inside the monitoring circle. Aircraft marked as military in the provider database are excluded.
 - Click the map to move the zone centre; drag the zone marker to reposition it.
 - Set zone radius and coordinates in the sidebar.
-- Create, edit, enable/disable and delete groups of civil airlines using three-character ICAO airline designators (e.g. KLM, DLH, AFR).
+- Create, edit, enable/disable and delete groups of civil airlines using three-character callsign prefixes (e.g. KLM, DLH, AFR, NAT).
 - Click an aircraft for callsign, group, country, altitude, speed, heading and distance from the zone centre.
 - Windows tray notification on entry to the zone, with re-alert after the aircraft leaves and later re-enters.
 - SQLite event history and JSON settings stored in %APPDATA%\ADS-B Monitor.
 
-This application is designed for civil airline traffic. It does not provide military-aircraft watchlists, military platform classification, or targeted tracking of military aircraft. A callsign prefix is a heuristic airline match and is not authoritative aircraft identification.
+Groups match the first three characters of an ADS-B callsign. This can match airline or other known callsign prefixes, but it is only a heuristic: callsigns may be missing, changed, shared or withheld, and it does not identify aircraft type or operator authoritatively.
 
 ## Data providers and limitations
 - Aircraft state vectors: ADSB.fi public community API (`opendata.adsb.fi`), using its documented v3 geographic endpoint and readsb-compatible live position records. This is not Flightradar24 data and does not guarantee complete coverage.
