@@ -180,7 +180,7 @@ class PollWorker(QObject):
                     "icao24": str(state.get("hex", "")).lower(),
                     "callsign": callsign or "Unknown",
                     "group": prefix_to_group[prefix],
-                    "country": state.get("ownop") or "—",
+                    "operator": state.get("ownop") or "—",
                     "registration": state.get("r") or "—",
                     "aircraft_type": state.get("t") or "—",
                     "lat": aircraft_lat,
@@ -537,7 +537,7 @@ class MainWindow(QMainWindow):
         altitude = "—" if flight["altitude_m"] is None else f"{flight['altitude_m']:.0f} м"
         speed = "—" if flight["speed_ms"] is None else f"{flight['speed_ms'] * 3.6:.0f} км/ч"
         self.map_status.setText(
-            f"{flight['callsign']} · {flight['group']} · {flight['country']} · "
+            f"{flight['callsign']} · {flight['group']} · {flight['operator']} · "
             f"{altitude} · {speed} · курс {flight['heading']:.0f}° · "
             f"{flight.get('registration', '—')} · {flight.get('aircraft_type', '—')}"
         )
