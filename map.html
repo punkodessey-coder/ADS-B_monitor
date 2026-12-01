@@ -74,7 +74,7 @@ window.setFlights=function(flights){
   const marker=L.marker([f.lat,f.lon],{icon:icon,title:f.callsign}).addTo(aircraftLayer);
   const altitude=f.altitude_m==null?'—':Math.round(f.altitude_m)+' m';
   const speed=f.speed_ms==null?'—':Math.round(f.speed_ms*3.6)+' km/h';
-  marker.bindPopup('<b>'+esc(f.callsign)+'</b><br>Group: '+esc(f.group)+'<br>Country: '+esc(f.country)+
+  marker.bindPopup('<b>'+esc(f.callsign)+'</b><br>Group: '+esc(f.group)+'<br>Operator: '+esc(f.operator)+
    '<br>Altitude: '+altitude+'<br>Speed: '+speed+'<br>Heading: '+Math.round(heading)+'°'+
    '<br>Distance to zone centre: '+Number(f.distance_km).toFixed(1)+' km');
   marker.on('click',function(){if(bridge)bridge.selectFlight(f.icao24);});
