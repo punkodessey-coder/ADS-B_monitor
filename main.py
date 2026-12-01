@@ -89,8 +89,8 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 def normalize_prefixes(value: str) -> list[str]:
     codes = sorted({part.strip().upper() for part in value.replace(";", ",").split(",") if part.strip()})
-    if any(len(code) != 3 or not code.isalnum() for code in codes):
-        raise ValueError("Указывай трёхсимвольные префиксы позывных через запятую.")
+    if any(not (2 <= len(code) <= 12) or not code.isalnum() for code in codes):
+        raise ValueError("Указывай префиксы позывных длиной от 2 до 12 букв или цифр через запятую.")
     return codes
 
 
@@ -277,7 +277,7 @@ class MainWindow(QMainWindow):
         self.groups.currentRowChanged.connect(self._select_group)
         group_layout.addWidget(self.groups)
         self.group_name = QLineEdit(); self.group_name.setPlaceholderText("Название группы")
-        self.prefixes = QLineEdit(); self.prefixes.setPlaceholderText("Префиксы позывных: KLM, DLH, NAT")
+        self.prefixes = QLineEdit(); self.prefixes.setPlaceholderText("Префиксы позывных: KLM, NATO, AWACS")
         group_layout.addWidget(self.group_name)
         group_layout.addWidget(self.prefixes)
         group_buttons = QHBoxLayout()
