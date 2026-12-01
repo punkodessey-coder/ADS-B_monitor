@@ -26,7 +26,7 @@ from PySide6.QtWebEngineCore import QWebEngineSettings
 APP_NAME = "ADS-B Monitor"
 APP_VERSION = "0.4.0"
 DEFAULT_POLL_SECONDS = 60
-ADSB_FI_URL = "https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{radius_nm}"
+ADSB_FI_URL = "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius_nm}"
 ADSB_FI_MAX_RADIUS_NM = 250
 FEET_TO_METERS = 0.3048
 KNOTS_TO_METERS_PER_SECOND = 0.514444
@@ -301,7 +301,8 @@ class MainWindow(QMainWindow):
         options_form = QFormLayout(options)
         self.interval = QSpinBox(); self.interval.setRange(5, 300); self.interval.setSuffix(" сек")
         options_form.addRow("Интервал", self.interval)
-        source_note = QLabel("Источник: ADSB.fi · до 250 NM (≈463 км) за запрос")
+        source_note = QLabel('Источник: <a href="https://adsb.fi/">ADSB.fi</a> · до 250 NM (≈463 км) за запрос')
+        source_note.setOpenExternalLinks(True)
         source_note.setWordWrap(True)
         source_note.setStyleSheet("color:#8b9bb0;font-size:11px")
         options_form.addRow(source_note)
