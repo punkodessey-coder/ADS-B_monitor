@@ -1,5 +1,5 @@
 #define MyAppName "ADS-B Monitor"
-#define MyAppVersion "0.3.0"
+#define MyAppVersion "0.4.0"
 #define MyAppPublisher "punkodessey-coder"
 #define MyAppExeName "ADS-B-Monitor.exe"
 [Setup]
