@@ -16,10 +16,10 @@ A Windows 11 graphical air-traffic monitor. The map is the main workspace: live 
 This application is designed for civil airline traffic. It does not provide military-aircraft watchlists, military platform classification, or targeted tracking of military aircraft. A callsign prefix is a heuristic airline match and is not authoritative aircraft identification.
 
 ## Data providers and limitations
-- Aircraft state vectors: ADSB.fi public community API (`opendata.adsb.fi`), using ADS-B Exchange v2-compatible live position records. This is not Flightradar24 data and does not guarantee complete coverage.
+- Aircraft state vectors: ADSB.fi public community API (`opendata.adsb.fi`), using its documented v3 geographic endpoint and readsb-compatible live position records. This is not Flightradar24 data and does not guarantee complete coverage.
 - Map tiles: OpenStreetMap standard tile service. Online connectivity is required. Leaflet JavaScript/CSS are bundled into the installer, so map rendering does not depend on an external CDN. Follow the tile usage policy; do not bulk-download or prefetch tiles.
 - ADS-B coverage is incomplete. Some flights may have no position, callsign or airline prefix and will not be matched.
-- Polling interval is configurable from 5 to 300 seconds. ADSB.fi public endpoints support up to 1 request/second; the app minimum is 5 seconds to avoid excessive polling. The public point query is limited to 250 NM (~463 km) per request. If the monitoring circle is larger, the app warns that the outer part is beyond the source query range.
+- Polling interval is configurable from 5 to 300 seconds. ADSB.fi public endpoints support up to 1 request/second; the app minimum is 5 seconds to avoid excessive polling. The public v3 point query is limited to 250 NM (~463 km) per request. If the monitoring circle is larger, the app warns that the outer part is beyond the source query range.
 - This is an initial graphical release, not a feature-complete replacement for commercial flight-tracking services.
 
 ## Data attribution and use
